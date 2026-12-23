@@ -6,6 +6,9 @@ on:
       cache-key:
         value: ${{ jobs.models.outputs.cache-key }}
 
+permissions:
+  contents: read
+
 jobs:
   models:
     name: "Download Models"
@@ -13,7 +16,9 @@ jobs:
     outputs:
       cache-key: ${{ steps.model-cache.outputs.cache-primary-key }}
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd #v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Get Model Revision
         id: model-revision
         run: |
@@ -22,7 +27,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Setup Cache
         id: model-cache
-        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae #v5.0.5
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: Models
           key: macOS-models-${{ steps.model-revision.outputs.sha }}
@@ -32,7 +37,7 @@ jobs:
         run: make download-model MODEL=tiny
       - name: Save Cache
         if: steps.model-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae #v5.0.5
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: Models
           key: ${{ steps.model-cache.outputs.cache-primary-key }}
