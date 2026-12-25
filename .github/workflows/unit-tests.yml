@@ -108,11 +108,15 @@ jobs:
           xcrun simctl bootstatus "${udid:-$DEVICE}" -b
       - name: Build - ${{ matrix.run-config['name'] }}
         if: ${{ matrix.run-config['condition'] == true }}
+        env:
+          PLATFORM: ${{ matrix.run-config['name'] }}
+          TEST_DESTINATION: ${{ matrix.run-config['test-destination'] }}
+          XCBEAUTIFY_RENDERER: ${{ (matrix.run-config['name'] == 'macOS' && inputs.macos-runner == 'xcode-27') && 'github-actions' || 'terminal' }}
         run: |
           set -o pipefail
           # Annotate warnings from a single job only; duplicate check runs each re-post identical annotations on the PR diff
-          xcodebuild clean build-for-testing -testPlan UnitTestsPlan -scheme argmax-oss-swift-Package -destination '${{ matrix.run-config['test-destination'] }}' | xcbeautify --renderer ${{ (matrix.run-config['name'] == 'macOS' && inputs.macos-runner == 'xcode-27') && 'github-actions' || 'terminal' }}
-          xcodebuild build -scheme argmax-oss-swift-Package -destination 'generic/platform=${{ matrix.run-config['name'] }}' -derivedDataPath "$RUNNER_TEMP/generic-build" | xcbeautify
+          xcodebuild clean build-for-testing -testPlan UnitTestsPlan -scheme argmax-oss-swift-Package -destination "$TEST_DESTINATION" | xcbeautify --renderer "$XCBEAUTIFY_RENDERER"
+          xcodebuild build -scheme argmax-oss-swift-Package -destination "generic/platform=$PLATFORM" -derivedDataPath "$RUNNER_TEMP/generic-build" | xcbeautify
       - name: Test - ${{ matrix.run-config['name'] }}
         if: ${{ matrix.run-config['condition'] == true }}
         env:
