@@ -6,16 +6,22 @@ on:
     types: [submitted]
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   model-cache:
     name: "Model Cache"
     if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
+    permissions:
+      contents: read
     uses: ./.github/workflows/model-cache.yml
 
   build-and-test:
     name: "Build and Test"
     needs: [model-cache]
     if: github.event_name != 'pull_request_review'
+    permissions:
+      contents: read
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-build-and-test
       cancel-in-progress: true
@@ -40,7 +46,9 @@ jobs:
       pull-requests: read
       contents: read
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd #v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check Approvals
         id: reviews
         env:
@@ -48,7 +56,7 @@ jobs:
           pr: ${{ github.event.pull_request.number }}
         run: |
           echo "Checking PR approval for: $pr"
-          state=$(gh pr view $pr --json reviewDecision --jq '.reviewDecision')
+          state=$(gh pr view "$pr" --json reviewDecision --jq '.reviewDecision')
           echo "Review decision state: $state"
           echo "state=$state" >> "$GITHUB_OUTPUT"
 
@@ -56,6 +64,8 @@ jobs:
     name: "Pre-merge Tests"
     needs: [check-approvals, model-cache]
     if: needs.check-approvals.outputs.reviews == 'APPROVED' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ matrix.os }}
       cancel-in-progress: true
